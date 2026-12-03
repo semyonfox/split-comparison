@@ -36,10 +36,16 @@ class SplitComparisonTests(unittest.TestCase):
         self.assertIn("+29.20 seconds", result.stdout)
 
     def test_retries_malformed_and_decreasing_times(self):
-        result = self.run_cli("100\n50\n0.28.50junk\n0.28.50\n0.25.00\n0.57.00\n0.60.00\n0.29.00\n0.58.00\n")
+        result = self.run_cli("100\n50\n0.28.50junk\n28.50\n0.28.50\n0.25.00\n0.57.00\n0.60.00\n0.29.00\n0.58.00\n")
         self.assertEqual(result.returncode, 0)
-        self.assertEqual(result.stdout.count("Invalid time."), 3)
+        self.assertEqual(result.stdout.count("Invalid time."), 4)
         self.assertIn("Split 2: 57.00", result.stdout)
+
+    def test_accepts_surrounding_blanks_and_crlf(self):
+        result = self.run_cli(" 100 \r\n50\r\n\t0.28.50 \r\n0.57.00\r\n0.29.00\n0.58.20\n")
+        self.assertEqual(result.returncode, 0)
+        self.assertNotIn("Invalid time.", result.stdout)
+        self.assertIn("Split 2: 58.20", result.stdout)
 
     def test_rejects_long_line_without_accepting_its_remainder(self):
         result = self.run_cli("50\n50\n" + "9" * 80 + "0.28.50\n0.28.50\n0.29.00\n")

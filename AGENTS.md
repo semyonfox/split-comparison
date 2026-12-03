@@ -11,4 +11,4 @@ gcc -std=c11 -Wall -Wextra -Wpedantic -Werror SplitsCompare.c -o splitscompare
 python3 tests/test_cli.py
 ```
 
-CI runs the same tests on every push and PR.
+CI runs the same tests on every push to main and every PR.

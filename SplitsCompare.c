@@ -4,11 +4,15 @@
 #define MAX_SPLITS 60
 
 // return 0 at EOF, 1 for a complete line, 2 for a line that was too long
+// surrounding blanks and a CRLF ending are dropped so pasted input still parses
 static int readLine(char *buffer, size_t size) {
     size_t length = 0;
     int invalid = 0;
     int next;
     while ((next = getchar()) != '\n' && next != EOF) {
+        if (length == 0 && (next == ' ' || next == '\t')) {
+            continue;
+        }
         if (next == '\0' || length + 1 >= size) {
             invalid = 1;
         } else {
@@ -17,6 +21,9 @@ static int readLine(char *buffer, size_t size) {
     }
     if (next == EOF && length == 0 && !invalid) {
         return 0;
+    }
+    while (length > 0 && (buffer[length - 1] == ' ' || buffer[length - 1] == '\t' || buffer[length - 1] == '\r')) {
+        length--;
     }
     buffer[length] = '\0';
     return invalid ? 2 : 1;
@@ -44,27 +51,23 @@ static int parsePositiveInt(const char *input, int *number) {
     return parseNumber(&input, INT_MAX, number) && *input == '\0' && *number > 0;
 }
 
-// times are cumulative mm.ss or mm.ss.hh, with exactly two digits per field
+// times are cumulative mm.ss.hh, any number of minute digits, then two digits each
+// for seconds and hundredths. mm.ss is rejected so 28.50 can't silently mean 28 minutes
 static int parseTime(const char *input, double *totalSeconds) {
     int minutes;
     if (!parseNumber(&input, INT_MAX, &minutes) || *input++ != '.') {
         return 0;
     }
-    if (input[0] < '0' || input[0] > '5' || input[1] < '0' || input[1] > '9') {
+    if (input[0] < '0' || input[0] > '5' || input[1] < '0' || input[1] > '9' || input[2] != '.') {
         return 0;
     }
     int seconds = (input[0] - '0') * 10 + input[1] - '0';
-    input += 2;
-
-    int hundredths = 0;
-    if (*input == '.') {
-        input++;
-        if (input[0] < '0' || input[0] > '9' || input[1] < '0' || input[1] > '9') {
-            return 0;
-        }
-        hundredths = (input[0] - '0') * 10 + input[1] - '0';
-        input += 2;
+    input += 3;
+    if (input[0] < '0' || input[0] > '9' || input[1] < '0' || input[1] > '9') {
+        return 0;
     }
+    int hundredths = (input[0] - '0') * 10 + input[1] - '0';
+    input += 2;
     if (*input != '\0') {
         return 0;
     }
@@ -79,6 +82,7 @@ static int readSplits(double splits[MAX_SPLITS], int count, int event) {
     for (int i = 0; i < count; i++) {
         for (;;) {
             printf("Please enter your time for split %d (mm.ss.hh): ", i + 1);
+            fflush(stdout);
             int result = readLine(input, sizeof input);
             if (result == 0) {
                 fputs("Input ended before all splits were entered.\n", stderr);
@@ -89,7 +93,7 @@ static int readSplits(double splits[MAX_SPLITS], int count, int event) {
                 splits[i] = time;
                 break;
             }
-            puts("Invalid time. Use mm.ss or mm.ss.hh and enter cumulative times in order.");
+            puts("Invalid time. Use mm.ss.hh and enter cumulative times in order.");
         }
     }
     return 1;
