@@ -3,7 +3,7 @@
 
 #define MAX_SPLITS 60
 
-// return 0 at EOF, 1 for a complete line, 2 for a line that was too long
+// return 0 at EOF, 1 for a complete line, 2 for a line that was too long or held a NUL
 // surrounding blanks and a CRLF ending are dropped so pasted input still parses
 static int readLine(char *buffer, size_t size) {
     size_t length = 0;
